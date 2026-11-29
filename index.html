@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+<!--
+  SyncRun 공유 페이지. 이 파일 하나를 공개 주소에 올려 둔다.
+  기록은 서버에 없다. 링크의 # 뒤에 담겨 오고(JSON → deflate → base64url, 앞에 'z'), 이 페이지가
+  브라우저 안에서 풀어 그린다. # 뒤는 서버로 전송되지 않는다.
+  자료의 모양은 packages/syncrun_core/lib/src/run/share_page.dart (sharePageVersion) 를 따른다.
+  이미 보낸 링크가 계속 열려야 하므로, 모양을 바꿀 때는 옛 판(v)도 읽게 둔다.
+
+  링크에는 다닌 길이 들어 있으므로 이 페이지가 밖으로 내보낼 수 있는 곳을 좁혀 둔다.
+  - 받아 오는 것은 지도 라이브러리(Leaflet, 내용이 바뀌면 실행하지 않도록 integrity를 건다)와 지도 타일뿐이다.
+  - Content-Security-Policy로 그 밖의 주소로 가는 요청을 막는다.
+  - 링크에서 온 글자는 textContent로만 넣는다(HTML로 풀지 않는다).
+-->
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/; style-src 'unsafe-inline' https://unpkg.com/leaflet@1.9.4/; img-src https://tile.openstreetmap.org data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="SyncRun · 달린 길에 남은 음악">
+<meta property="og:description" content="어느 길에서 어떤 곡을 들었는지, 지도와 곡 목록으로 보여 줍니다.">
+<title>SyncRun · 달린 길에 남은 음악</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<style>
+  :root { --bg:#10140c; --card:#181d13; --line:#2b3223; --text:#f1f4ea; --muted:#a5ad98; --lime:#c8f53c; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  body { max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+  header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--lime); display:flex; align-items:center; justify-content:center; gap:2px; }
+  .logo i { display:block; width:2px; border-radius:1px; background:#10140c; }
+  .brand { font-weight:900; font-size:19px; letter-spacing:-.3px; }
+  .date { margin-left:auto; color:var(--lime); font-weight:700; font-size:13px; border:1.5px solid var(--lime);
+    border-radius:999px; padding:3px 10px; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .who { color:var(--muted); font-size:13px; font-weight:700; margin:-4px 0 10px; }
+  .stats { display:flex; align-items:flex-end; gap:18px; margin: 4px 0 14px; flex-wrap:wrap; }
+  .stat small { display:block; color:var(--muted); font-size:12px; font-weight:600; }
+  .stat b { font-size:22px; font-weight:800; font-variant-numeric: tabular-nums; }
+  .stat.lead b { font-size:42px; color:var(--lime); line-height:1; }
+  .stat u { text-decoration:none; font-size:12px; color:var(--muted); font-weight:700; margin-left:2px; }
+  #map { height: 46vh; min-height: 260px; max-height: 460px; border-radius:16px; overflow:hidden;
+    border:1px solid var(--line); background:#0c0f09; position:relative; }
+  #map svg.fallback { width:100%; height:100%; display:block; }
+  .leaflet-tile-pane { filter: grayscale(.55) brightness(.72) contrast(1.08); }
+  /* 화면 배율이 정수가 아닐 때 타일 사이에 실금이 보이지 않게 반 픽셀 겹친다. */
+  .leaflet-container img.leaflet-tile { width:256.5px !important; height:256.5px !important; mix-blend-mode:normal; }
+  .leaflet-container { background:#0c0f09; font: inherit; }
+  .leaflet-container .leaflet-control-attribution { font-size:10.5px; background:rgba(16,20,12,.72); color:var(--muted); }
+  .leaflet-container .leaflet-control-attribution a { color:var(--text); }
+  .hint { color:var(--muted); font-size:12px; margin:6px 2px 0; min-height:1px; }
+  #ribbon { position:relative; height:20px; border-radius:10px; overflow:hidden; background:rgba(255,255,255,.09); margin:14px 0 4px; }
+  #ribbon span { position:absolute; top:0; bottom:0; cursor:pointer; }
+  .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; font-weight:600; }
+  h2 { font-size:15px; margin:18px 2px 8px; }
+  ol { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
+  li + li { border-top:1px solid var(--line); }
+  li > button { all:unset; display:flex; gap:12px; align-items:center; width:100%; padding:11px 14px; cursor:pointer; box-sizing:border-box; }
+  li > button:focus-visible { outline:2px solid var(--lime); outline-offset:-2px; }
+  li.on > button { background:rgba(200,245,60,.10); }
+  .num { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:800;
+    color:#10140c; font-variant-numeric: tabular-nums; }
+  .what { min-width:0; flex:1; }
+  .what b { display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .what span { display:block; color:var(--muted); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .when { flex:none; text-align:right; color:var(--muted); font-size:12px; font-variant-numeric: tabular-nums; line-height:1.35; }
+  .when b { color:var(--text); font-size:13px; }
+  .open { display:none; gap:8px; flex-wrap:wrap; padding:0 14px 12px 52px; }
+  li.on .open { display:flex; }
+  .open a { text-decoration:none; color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:13px; font-weight:700; }
+  .open a.main { background:var(--lime); color:#10140c; border-color:var(--lime); }
+  footer { color:var(--muted); font-size:12px; margin-top:18px; line-height:1.6; }
+  #empty { text-align:center; padding:64px 8px; color:var(--muted); line-height:1.7; }
+  #empty b { display:block; color:var(--text); font-size:18px; margin-bottom:8px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"><i style="height:6px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:16px"></i><i style="height:7px"></i></div>
+  <div class="brand">SyncRun</div><div class="date" id="date" hidden></div>
+</header>
+<div id="empty" hidden></div>
+<main id="page" hidden>
+  <div class="who" id="who" hidden></div>
+  <div class="stats" id="stats"></div>
+  <div id="map"></div>
+  <p class="hint" id="maphint"></p>
+  <div id="music">
+    <div id="ribbon"></div>
+    <div class="axis"><span>출발</span><span id="count"></span><span>도착</span></div>
+    <h2>이 길에서 들은 음악</h2>
+    <ol id="songs"></ol>
+  </div>
+  <footer id="foot"></footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+  const COLORS = ['#F2542D','#2B8DF0','#E39A00','#A35CF5','#00A88F','#F0478F','#5FAE1C','#5B67F2','#D94FCF','#12B5C9'];
+  const LIME = '#c8f53c', SILENT = '#8a9080';
+  const APPS = { 'com.spotify.music':'스포티파이', 'com.google.android.youtube':'유튜브', 'app.revanced.android.youtube':'유튜브',
+    'com.google.android.apps.youtube.music':'유튜브 뮤직', 'com.iloen.melon':'멜론', 'com.ktmusic.geniemusic':'지니뮤직',
+    'com.sec.android.app.music':'삼성 뮤직', 'skplanet.musicmate':'플로', 'com.neowiz.android.bugs':'벅스', 'com.naver.vibe':'바이브',
+    'com.apple.android.music':'애플 뮤직', 'com.soundcloud.android':'사운드클라우드' };
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs || {}); kids.forEach(k => e.append(k)); return e; };
+
+  function showEmpty(title, text) {
+    $('page').hidden = true;
+    const box = $('empty'); box.hidden = false; box.replaceChildren(el('b', { textContent: title }), text);
+  }
+
+  // 링크의 # 뒤에서 기록을 꺼낸다. 없으면 null.
+  async function load() {
+    const hash = location.hash.slice(1);
+    if (!hash) return null;
+    if (hash[0] !== 'z') throw new Error('format');
+    const b64 = hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    if (!('DecompressionStream' in window)) throw new Error('old-browser');
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+
+  // 구글 폴리라인(소수 5자리) → [[위도, 경도], …]
+  function decode(str) {
+    const out = []; let i = 0, lat = 0, lon = 0;
+    while (i < str.length) {
+      for (const which of [0, 1]) {
+        let shift = 0, result = 0, b;
+        do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+        const d = (result & 1) ? ~(result >> 1) : (result >> 1);
+        if (which === 0) lat += d; else lon += d;
+      }
+      out.push([lat / 1e5, lon / 1e5]);
+    }
+    return out;
+  }
+
+  const two = n => String(n).padStart(2, '0');
+  const clockOf = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`; };
+  const paceOf = sec => `${Math.floor(sec / 60)}'${two(Math.round(sec % 60))}"`;
+
+  function render(D) {
+    if (!D || D.v !== 1) throw new Error('format');
+    const offsetMin = Number(D.o) || 0;
+    const local = ms => new Date(ms + offsetMin * 60000);
+    const songs = (D.g || []).map((g, i) => ({ n: i + 1, t: g[0], a: g[1], app: g[2], id: g[3], at: g[4], played: g[5],
+      dist: g[6], pace: g[7], spans: g[8], lines: (g[9] || []).map(decode), c: g[10] }));
+    const silent = (D.q || []).map(decode);
+    const color = s => COLORS[((s.c % 10) + 10) % 10];
+
+    $('page').hidden = false; $('empty').hidden = true;
+    if (D.s != null) {
+      const d = local(D.s);
+      $('date').textContent = `${d.getUTCFullYear()}.${two(d.getUTCMonth() + 1)}.${two(d.getUTCDate())} (${'일월화수목금토'[d.getUTCDay()]})`;
+      $('date').hidden = false;
+    }
+    if (D.n) { $('who').textContent = D.n; $('who').hidden = false; }
+
+    const stats = $('stats');
+    const stat = (label, value, unit, lead) => el('div', { className: 'stat' + (lead ? ' lead' : '') },
+      el('small', { textContent: label }), el('b', { textContent: value }), unit ? el('u', { textContent: unit }) : '');
+    const shown = [];
+    if (D.d != null) shown.push(['달린 거리', (D.d / 1000).toFixed(2), 'km']);
+    if (D.t != null) shown.push(['시간', clockOf(D.t), '']);
+    if (D.p != null) shown.push(['평균 페이스', paceOf(D.p), '/km']);
+    shown.forEach((s, i) => stats.append(stat(s[0], s[1], s[2], i === 0)));
+
+    // 지도: 인터넷이 되면 실제 지도 위에, 안 되면 선만 그린다.
+    let select = () => {};
+    const hasRoute = silent.length > 0 || songs.some(s => s.lines.length > 0);
+    const mapBox = $('map'), hint = $('maphint');
+    const plain = songs.length === 0; // 곡을 담지 않은 링크는 길 전체가 한 가지 색이다.
+    if (!hasRoute) {
+      mapBox.hidden = true;
+      if (D.h == null) hint.hidden = true; else hint.textContent = '코스가 짧아 지도에 보여 줄 수 있는 경로가 없어요.';
+    } else if (window.L) {
+      const map = L.map(mapBox, { zoomControl: false });
+      map.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors' }).addTo(map);
+      silent.forEach(line => L.polyline(line, plain ? { color: LIME, weight: 5 } : { color: SILENT, weight: 3, opacity: .8 }).addTo(map));
+      const layers = songs.map(s => s.lines.map(line => {
+        const layer = L.polyline(line, { color: color(s), weight: 5, opacity: 1 }).addTo(map);
+        layer.on('click', () => choose(s.n));
+        return layer;
+      }));
+      const all = L.featureGroup([].concat(...layers, silent.map(l => L.polyline(l))));
+      map.fitBounds(all.getBounds(), { padding: [24, 24] });
+      select = n => {
+        layers.forEach((ls, i) => ls.forEach(l => {
+          const on = n === songs[i].n;
+          l.setStyle({ opacity: n == null || on ? 1 : .22, weight: on ? 8 : 5 });
+          if (on) l.bringToFront();
+        }));
+        const chosen = n == null ? null : layers[songs.findIndex(s => s.n === n)];
+        map.fitBounds((chosen && chosen.length ? L.featureGroup(chosen) : all).getBounds(), { padding: [36, 36], maxZoom: 17 });
+      };
+    } else {
+      const X = p => p[1] * Math.PI / 180, Y = p => Math.log(Math.tan(Math.PI / 4 + p[0] * Math.PI / 360));
+      const pts = [].concat(...silent, ...songs.map(s => [].concat(...s.lines)));
+      const xs = pts.map(X), ys = pts.map(Y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const W = 1000, H = 1000, pad = 60, scale = Math.min((W - 2 * pad) / (maxX - minX || 1), (H - 2 * pad) / (maxY - minY || 1));
+      const at = p => ((W / 2 + (X(p) - (minX + maxX) / 2) * scale).toFixed(1) + ',' + (H / 2 - (Y(p) - (minY + maxY) / 2) * scale).toFixed(1));
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'fallback');
+      const draw = (line, stroke, width) => { const p = document.createElementNS(NS, 'polyline');
+        p.setAttribute('points', line.map(at).join(' ')); p.setAttribute('fill', 'none'); p.setAttribute('stroke', stroke);
+        p.setAttribute('stroke-width', width); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); svg.append(p); return p; };
+      silent.forEach(line => draw(line, plain ? LIME : SILENT, plain ? 14 : 8));
+      const shapes = songs.map(s => s.lines.map(line => { const p = draw(line, color(s), 14); p.addEventListener('click', () => choose(s.n)); return p; }));
+      mapBox.append(svg);
+      hint.textContent = '지도를 불러오지 못해 경로만 그렸어요.';
+      select = n => shapes.forEach((ps, i) => ps.forEach(p => {
+        const on = n === songs[i].n;
+        p.setAttribute('stroke-opacity', n == null || on ? 1 : .22); p.setAttribute('stroke-width', on ? 22 : 14);
+        if (on) svg.append(p);
+      }));
+    }
+
+    // 곡: 띠와 목록
+    const rows = [], segs = [];
+    if (songs.length === 0) {
+      $('music').hidden = true;
+    } else {
+      $('count').textContent = songs.length + '곡';
+      const ribbon = $('ribbon');
+      songs.forEach(s => { for (let i = 0; i + 1 < s.spans.length; i += 2) {
+        const a = s.spans[i] / 100, b = s.spans[i + 1] / 100;
+        const seg = el('span', { title: s.t }); seg.style.left = a + '%'; seg.style.width = `max(1px, calc(${b - a}% - 1px))`;
+        seg.style.background = color(s); seg.addEventListener('click', () => choose(s.n)); ribbon.append(seg); segs.push([s.n, seg]);
+      } });
+
+      const q = s => encodeURIComponent([s.t, s.a].filter(Boolean).join(' '));
+      const links = s => {
+        const exact = /^spotify:(track|episode):([A-Za-z0-9]+)$/.exec(s.id || '');
+        const all = [
+          ['스포티파이', exact ? `https://open.spotify.com/${exact[1]}/${exact[2]}` : `https://open.spotify.com/search/${q(s)}`],
+          ['유튜브', `https://www.youtube.com/results?search_query=${q(s)}`],
+          ['유튜브 뮤직', `https://music.youtube.com/search?q=${q(s)}`],
+        ];
+        // 들었던 앱을 맨 앞에 둔다.
+        const heard = APPS[s.app];
+        all.sort((x, y) => (y[0] === heard) - (x[0] === heard));
+        return all.map(([name, href], i) => el('a', { href, target: '_blank', rel: 'noopener noreferrer', className: i === 0 ? 'main' : '',
+          textContent: (i === 0 ? '▶ ' : '') + name }));
+      };
+      const list = $('songs');
+      songs.forEach(s => {
+        const badge = el('span', { className: 'num', textContent: s.n }); badge.style.background = color(s);
+        // 날짜를 담은 링크는 들은 시각을, 아니면 출발부터 흐른 시간을 적는다.
+        const when = D.s != null ? (d => two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()))(local(D.s + s.at)) : '+' + clockOf(s.at);
+        const meta = [s.dist != null ? (s.dist / 1000).toFixed(2) + 'km' : clockOf(s.played), s.pace != null ? paceOf(s.pace) + '/km' : null]
+          .filter(Boolean).join(' · ');
+        const button = el('button', { type: 'button' }, badge,
+          el('span', { className: 'what' }, el('b', { textContent: s.t }), el('span', { textContent: [s.a, APPS[s.app]].filter(Boolean).join(' · ') })),
+          el('span', { className: 'when' }, el('b', { textContent: when }), el('br'), meta));
+        button.addEventListener('click', () => choose(s.n));
+        const li = el('li', {}, button, el('div', { className: 'open' }, ...links(s)));
+        list.append(li); rows.push(li);
+      });
+    }
+
+    let chosen = null;
+    function choose(n) {
+      chosen = chosen === n ? null : n;
+      rows.forEach((li, i) => li.classList.toggle('on', songs[i].n === chosen));
+      segs.forEach(([number, seg]) => { seg.style.opacity = chosen == null || number === chosen ? 1 : .25; });
+      select(chosen);
+      if (chosen != null) rows[songs.findIndex(s => s.n === chosen)].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    $('foot').replaceChildren(
+      ...(D.h > 0 && hasRoute ? ['출발·도착 주변은 숨겼어요.', el('br')] : []),
+      'SyncRun으로 기록한 길과 음악이에요. 이 기록은 서버에 저장돼 있지 않고 링크 안에 들어 있어요.');
+  }
+
+  // 같은 탭에서 다른 링크를 붙여 넣으면 새 기록으로 다시 그린다.
+  window.addEventListener('hashchange', () => location.reload());
+
+  load().then(D => {
+    if (D == null) showEmpty('기록이 담긴 링크로 열어 주세요', 'SyncRun 앱의 공유 화면에서 「링크 보내기」로 만든 링크를 열면, 달린 길과 그 길에서 들은 음악이 여기에 보여요.');
+    else render(D);
+  }).catch(error => {
+    if (String(error && error.message) === 'old-browser') showEmpty('이 브라우저에서는 열 수 없어요', '브라우저를 최신 버전으로 올리거나 다른 브라우저에서 링크를 열어 주세요.');
+    else showEmpty('링크를 읽지 못했어요', '링크가 중간에 잘렸을 수 있어요. 보낸 분에게 링크를 다시 받아 주세요.');
+  });
+})();
+</script>
+</body>
+</html>
