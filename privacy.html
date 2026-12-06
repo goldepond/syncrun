@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<!--
+  SyncRun 개인정보처리방침. 공개 저장소 goldepond/syncrun 에 privacy.html 로 올린다
+  (https://goldepond.github.io/syncrun/privacy.html). 앱의 설정 > 앱 정보와 Play Console 이 이 주소를 연다.
+  앱이 다루는 정보(권한, 네트워크, 공유 자료)가 바뀌면 이 페이지와 시행일도 함께 고친다.
+-->
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>SyncRun 개인정보처리방침</title>
+<style>
+  :root { --bg:#10140c; --card:#181d13; --line:#2b3223; --text:#f1f4ea; --muted:#a5ad98; --lime:#c8f53c; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  body { max-width: 680px; margin: 0 auto; padding: 20px 18px 56px; line-height: 1.7; font-size: 15.5px;
+    word-break: keep-all; overflow-wrap: anywhere; }
+  header { display:flex; align-items:center; gap:8px; margin-bottom:20px; }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--lime); display:flex; align-items:center; justify-content:center; gap:2px; }
+  .logo i { display:block; width:2px; border-radius:1px; background:#10140c; }
+  .brand { font-weight:900; font-size:19px; letter-spacing:-.3px; }
+  h1 { font-size: 26px; line-height:1.3; margin: 0 0 6px; letter-spacing:-.3px; }
+  .meta { color:var(--muted); font-size:13.5px; margin:0 0 22px; }
+  h2 { font-size: 18px; margin: 34px 0 10px; }
+  h3 { font-size: 15.5px; margin: 20px 0 6px; }
+  p, ul { margin: 0 0 12px; }
+  ul { padding-left: 20px; }
+  li + li { margin-top: 4px; }
+  a { color: var(--lime); }
+  .summary { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .summary ul { margin:0; }
+  .table { overflow-x:auto; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+  table { border-collapse: collapse; width:100%; font-size:14.5px; }
+  th, td { text-align:left; vertical-align:top; padding:10px 12px; }
+  th { color:var(--muted); font-size:13px; font-weight:700; white-space:nowrap; }
+  tr + tr td, tbody tr:first-child td { border-top:1px solid var(--line); }
+  td:first-child { font-weight:700; white-space:nowrap; }
+  .muted { color:var(--muted); }
+  footer { color:var(--muted); font-size:13px; margin-top:40px; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"><i style="height:6px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:16px"></i><i style="height:7px"></i></div>
+  <div class="brand">SyncRun</div>
+</header>
+
+<h1>개인정보처리방침</h1>
+<p class="meta">시행일 2026년 12월 6일 · 적용 대상: Android 앱 SyncRun(com.syncrun.app)</p>
+
+<p>SyncRun은 달리거나 걸은 길과 그동안 들은 음악을 함께 기록하는 앱입니다. 이 방침은 앱이 어떤 정보를 왜 다루는지, 그 정보가 어디에 머무르는지, 언제 기기 밖으로 나가는지를 설명합니다.</p>
+
+<div class="summary">
+  <ul>
+    <li><b>회원 가입과 서버가 없습니다.</b> 기록은 사용자의 휴대폰 안에만 저장되고, 개발자는 기록을 받거나 볼 수 없습니다.</li>
+    <li><b>광고, 사용 분석, 오류 보고 도구를 쓰지 않습니다.</b> 개인정보를 팔거나 다른 회사에 넘기지 않습니다.</li>
+    <li><b>기록이 밖으로 나가는 때는 사용자가 직접 공유하거나 곡을 열 때뿐입니다.</b> 지도를 보여 줄 때는 지도 그림(타일)을 받아 오기 위해 지도 서버에 접속합니다.</li>
+  </ul>
+</div>
+
+<h2>1. 앱이 다루는 정보와 그 이유</h2>
+<div class="table">
+<table>
+  <thead><tr><th>정보</th><th>언제, 왜</th></tr></thead>
+  <tbody>
+    <tr><td>위치<br><span class="muted">(정확한 위치)</span></td>
+      <td>기록하는 동안 다닌 경로, 거리, 페이스를 계산합니다. 기록 중에는 화면이 꺼져도 알림을 띄운 채 기록을 이어 갑니다. 기록 화면의 지도를 지금 위치에 맞출 때도 씁니다. 앱을 쓰지 않을 때 위치를 받는 ‘항상 허용’ 권한은 요청하지 않습니다.</td></tr>
+    <tr><td>신체 활동<br><span class="muted">(걸음 센서)</span></td>
+      <td>기록하는 동안 1분당 걸음 수(케이던스)를 계산합니다.</td></tr>
+    <tr><td>알림 접근</td>
+      <td>Android는 이 권한을 켠 앱에만 다른 앱이 재생 중인 음악 정보를 보여 줍니다. SyncRun은 기록하는 동안, 사용자가 설정에서 고른 음악 앱의 재생 정보(곡 제목, 가수, 앱 이름, 곡 ID, 곡 길이, 재생 위치와 상태)만 읽습니다. 메시지 같은 알림의 내용은 읽지 않습니다.</td></tr>
+    <tr><td>설치된 음악 앱</td>
+      <td>앱이 미리 정해 둔 음악 앱(스포티파이, 유튜브 뮤직, 멜론 등)이 휴대폰에 설치되어 있는지 확인해서, 기록할 앱을 고르는 목록에 보여 줍니다. 그 밖의 앱 목록은 보지 않습니다.</td></tr>
+    <tr><td>닉네임</td>
+      <td>사용자가 설정에 적은 경우에만, 공유 카드와 공유 링크에 표시합니다.</td></tr>
+    <tr><td>알림 표시</td>
+      <td>기록 중이라는 알림을 띄웁니다.</td></tr>
+    <tr><td>사진 저장</td>
+      <td>사용자가 공유 카드 이미지를 저장할 때 사진 보관함에 저장합니다.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted" style="margin-top:10px">권한은 필요한 기능을 처음 쓸 때 묻고, 거부해도 나머지 기능은 쓸 수 있습니다. Android 설정에서 언제든 끌 수 있습니다.</p>
+
+<h2>2. 저장 위치와 보관 기간</h2>
+<ul>
+  <li>기록(경로, 들은 곡과 시각, 거리, 시간, 페이스, 케이던스)과 설정은 휴대폰 안의 SyncRun 전용 저장 공간에 저장됩니다. 다른 앱은 이 공간을 읽을 수 없습니다.</li>
+  <li>사용자가 지울 때까지 보관합니다. 기록은 앱에서 하나씩 지울 수 있고, 앱을 삭제하면 모든 기록과 설정이 함께 지워집니다.</li>
+  <li>휴대폰 설정에서 Google 백업을 켜 두었다면, Android가 앱 데이터를 사용자 본인의 Google 계정에 백업할 수 있습니다. 이 백업은 Google이 처리하며 개발자는 볼 수 없습니다.</li>
+</ul>
+
+<h2>3. 기기 밖으로 나가는 정보</h2>
+
+<h3>지도 타일</h3>
+<p>지도를 보여 줄 때 OpenStreetMap 재단의 지도 서버(tile.openstreetmap.org)에서 지도 그림을 받아 옵니다. 이때 화면에 보이는 지역, 휴대폰의 IP 주소, 앱 이름이 그 서버에 전달됩니다. 기록한 경로 자체는 보내지 않습니다. 지도 서버가 접속 기록을 다루는 방식은 <a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener noreferrer">OpenStreetMap 재단 개인정보처리방침</a>을 따릅니다.</p>
+
+<h3>사용자가 직접 공유할 때</h3>
+<ul>
+  <li><b>이미지 카드:</b> 사용자가 고른 앱(인스타그램, 메신저 등)으로 이미지를 넘기거나 사진 보관함에 저장합니다. 넘긴 뒤에는 그 앱의 방침을 따릅니다.</li>
+  <li><b>공유 링크:</b> 사용자가 공유 화면에서 고른 항목(경로, 들은 곡, 거리, 시간, 페이스, 날짜, 닉네임)이 링크 주소의 <code>#</code> 뒤에 담깁니다. 브라우저는 주소의 <code>#</code> 뒤를 서버로 보내지 않으므로, 기록은 페이지를 두는 서버(GitHub Pages)에도 전달되지 않습니다. 대신 링크를 가진 사람은 누구나 볼 수 있고, 보낸 뒤에는 거둘 수 없습니다. 출발·도착 근처를 지도에서 가리는 설정이 있습니다.</li>
+  <li>공유 링크를 연 사람의 브라우저는 페이지(GitHub), 지도 프로그램(unpkg.com), 지도 타일(OpenStreetMap)을 받아 옵니다. 이 서비스들은 접속한 브라우저의 IP 주소 같은 접속 기록을 남길 수 있습니다.</li>
+</ul>
+
+<h3>곡 열기</h3>
+<p>기록의 곡을 누르면 그 곡의 제목과 가수를 그 곡을 들었던 음악 앱, 또는 웹 검색(스포티파이, 유튜브 등)에 넘겨 곡을 엽니다.</p>
+
+<p>이 밖에는 어떤 정보도 개발자나 다른 회사로 보내지 않습니다. 개발자는 개인정보 처리를 다른 회사에 맡기지 않으며, 개발자가 개인정보를 나라 밖으로 옮기는 일도 없습니다.</p>
+
+<h2>4. 사용자의 권리</h2>
+<p>개발자는 사용자의 기록을 따로 보관하지 않으므로, 기록의 확인과 삭제는 앱에서 직접 할 수 있습니다. 권한 허용을 거두려면 Android 설정 &gt; 앱 &gt; SyncRun에서 끄면 됩니다. 그 밖에 궁금한 점이나 요청은 아래 연락처로 보내 주세요.</p>
+
+<h2>5. 아동의 개인정보</h2>
+<p>SyncRun은 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 정보를 알고서 수집하지 않습니다.</p>
+
+<h2>6. 안전을 위한 조치</h2>
+<p>기록은 다른 앱이 읽을 수 없는 앱 전용 저장 공간에 둡니다. 앱이 인터넷에 접속할 때는 암호화된 연결(https)만 씁니다.</p>
+
+<h2>7. 개인정보 보호책임자와 연락처</h2>
+<p>개인정보 보호책임자: SyncRun 개발자 goldepond<br>
+이메일: <a href="mailto:goldepond@gmail.com">goldepond@gmail.com</a></p>
+
+<h2>8. 방침의 변경</h2>
+<p>앱이 다루는 정보가 바뀌면 이 페이지를 고치고 위의 시행일을 바꿉니다.</p>
+
+<footer>SyncRun · 이 페이지는 공개 주소에 있어 로그인 없이 누구나 볼 수 있습니다.</footer>
+</body>
+</html>
